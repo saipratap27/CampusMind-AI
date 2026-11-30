@@ -1,0 +1,96 @@
+
+import {
+  LayoutDashboard,
+  MessageSquare,
+  FileText,
+  Brain,
+  Settings,
+  GraduationCap,
+  BookOpen,
+  Sparkles
+} from "lucide-react";
+
+import { NavLink } from "react-router-dom";
+
+function Sidebar() {
+  const menuItems = [
+    { name: "Dashboard", path: "/", icon: LayoutDashboard },
+    { name: "AI Assistant", path: "/chat", icon: MessageSquare },
+    { name: "My Documents", path: "/documents", icon: FileText },
+    { name: "AI Summary", path: "/summary", icon: BookOpen },
+    { name: "AI Notes", path: "/notes", icon: FileText },
+    { name: "AI Flashcards", path: "/flashcards", icon: Brain },
+    { name: "Study Tools", path: "/study-tools", icon: Brain }
+  ];
+
+  return (
+    <aside className="w-64 min-h-screen shrink-0 bg-slate-950 text-white p-5 flex flex-col">
+
+      {/* Logo */}
+      <div className="flex items-center gap-3 mb-10 px-2">
+        <div className="bg-blue-600 p-2 rounded-xl">
+          <GraduationCap size={28} className="text-white" />
+        </div>
+
+        <div>
+          <h1 className="text-lg font-bold">CampusMind AI</h1>
+          <p className="text-xs text-slate-400">Smart Learning Platform</p>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <p className="text-slate-500 text-xs font-semibold tracking-wider mb-4 px-3">
+        MAIN MENU
+      </p>
+
+      <nav className="space-y-2 flex-1">
+        {menuItems.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <NavLink
+              key={item.name}
+              to={item.path}
+              end={item.path === "/"}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
+                  isActive
+                    ? "bg-blue-600 text-white shadow-lg shadow-blue-900/30"
+                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                }`
+              }
+            >
+              <Icon size={19} />
+              {item.name}
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      {/* Bottom section */}
+      <div className="mt-8 border-t border-slate-800 pt-6">
+
+        <p className="text-slate-500 text-xs font-semibold tracking-wider mb-4 px-3">
+          PREFERENCES
+        </p>
+
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer transition">
+          <Settings size={19} />
+          Settings
+        </div>
+
+        <div className="mt-6 p-4 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700">
+          <Sparkles size={20} className="mb-2" />
+          <p className="text-sm font-semibold">Keep Learning!</p>
+          <p className="text-xs text-blue-100 mt-1">
+            Your AI-powered learning companion.
+          </p>
+        </div>
+
+      </div>
+
+    </aside>
+  );
+}
+
+export default Sidebar;

@@ -1,0 +1,20 @@
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: campusmind-db
+    restart: always
+
+    environment:
+      POSTGRES_DB: campusmind
+      POSTGRES_USER: campusmind
+      POSTGRES_PASSWORD: campusmind123
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

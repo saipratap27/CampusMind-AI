@@ -16,7 +16,8 @@ from app.database.models import User
 
 
 # Load the root project .env file
-ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+# Load the backend .env file
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 load_dotenv(ENV_FILE)
 
 # JWT configuration

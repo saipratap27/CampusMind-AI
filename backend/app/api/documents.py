@@ -14,11 +14,11 @@ from app.database.models import AcademicDocument, DocumentChunk, User
 from app.auth.security import get_current_user
 from app.services.chunking import split_text
 from app.services.embedding import generate_embeddings
+from app.services.storage import upload_file, delete_file
 
 router = APIRouter()
 
-UPLOAD_DIR = Path("uploads")
-UPLOAD_DIR.mkdir(exist_ok=True)
+BUCKET_NAME = "campusmind-documents"
 
 
 @router.post("/upload")
@@ -38,10 +38,7 @@ async def upload_document(
     content = await file.read()
 
     if not content:
-        raise HTTPException(
-            status_code=400,
-            detail="File is empty"
-        )
+        raise HTTPException(status_code=400, detail="File is empty")
 
     if len(content) > 20 * 1024 * 1024:
         raise HTTPException(
@@ -49,13 +46,9 @@ async def upload_document(
             detail="File size must be below 20 MB"
         )
 
-    # Validate actual file format
     if extension == ".pdf":
         if not content.startswith(b"%PDF-"):
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid PDF file"
-            )
+            raise HTTPException(status_code=400, detail="Invalid PDF file")
     else:
         try:
             with ZipFile(BytesIO(content)) as archive:
@@ -65,27 +58,23 @@ async def upload_document(
                         detail="Invalid DOCX file"
                     )
         except BadZipFile:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid DOCX file"
-            )
+            raise HTTPException(status_code=400, detail="Invalid DOCX file")
 
     saved_name = f"{uuid4().hex}{extension}"
-    file_path = UPLOAD_DIR / saved_name
-
-    file_path.write_bytes(content)
+    storage_path = f"{current_user.id}/{saved_name}"
+    storage_uploaded = False
 
     try:
-        extracted_text = ""
-
         if extension == ".pdf":
-            with fitz.open(file_path) as pdf:
-                for page in pdf:
-                    extracted_text += page.get_text() + "\n"
+            with fitz.open(stream=content, filetype="pdf") as pdf:
+                extracted_text = "\n".join(
+                    page.get_text() for page in pdf
+                )
         else:
-            doc = Document(file_path)
-            for paragraph in doc.paragraphs:
-                extracted_text += paragraph.text + "\n"
+            doc = Document(BytesIO(content))
+            extracted_text = "\n".join(
+                paragraph.text for paragraph in doc.paragraphs
+            )
 
         if not extracted_text.strip():
             raise HTTPException(
@@ -94,16 +83,24 @@ async def upload_document(
             )
 
         chunks = split_text(extracted_text)
-
         embeddings = generate_embeddings(chunks)
 
         if len(embeddings) != len(chunks):
             raise Exception("Embedding generation failed")
 
+        content_type = (
+            "application/pdf"
+            if extension == ".pdf"
+            else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        )
+
+        upload_file(storage_path, content, content_type)
+        storage_uploaded = True
+
         document = AcademicDocument(
             user_id=current_user.id,
             filename=file.filename,
-            saved_as=saved_name,
+            saved_as=storage_path,
             extracted_text=extracted_text
         )
 
@@ -127,7 +124,7 @@ async def upload_document(
             "message": "Document uploaded and processed successfully",
             "document_id": document.id,
             "filename": file.filename,
-            "saved_as": saved_name,
+            "saved_as": storage_path,
             "extracted_characters": len(extracted_text),
             "total_chunks": len(chunks),
             "embeddings_generated": len(embeddings)
@@ -135,12 +132,21 @@ async def upload_document(
 
     except HTTPException:
         db.rollback()
-        file_path.unlink(missing_ok=True)
+        if storage_uploaded:
+            try:
+                delete_file(storage_path)
+            except Exception:
+                pass
         raise
 
     except Exception as e:
         db.rollback()
-        file_path.unlink(missing_ok=True)
+        if storage_uploaded:
+            try:
+                delete_file(storage_path)
+            except Exception:
+                pass
+
         raise HTTPException(
             status_code=500,
             detail=f"Document processing failed: {str(e)}"
@@ -190,13 +196,14 @@ def delete_document(
             detail="Document not found"
         )
 
-    file_path = UPLOAD_DIR / document.saved_as
+    storage_path = document.saved_as
 
     try:
+        if "/" in storage_path:
+            delete_file(storage_path)
+
         db.delete(document)
         db.commit()
-
-        file_path.unlink(missing_ok=True)
 
         return {
             "message": "Document deleted successfully",

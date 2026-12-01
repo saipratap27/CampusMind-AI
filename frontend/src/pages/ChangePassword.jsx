@@ -2,6 +2,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { Lock, KeyRound, CheckCircle } from "lucide-react";
+import API from "../config/api";
 
 function ChangePassword() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -37,7 +38,7 @@ function ChangePassword() {
       setLoading(true);
 
       const response = await axios.post(
-        "http://127.0.0.1:8000/api/auth/change-password",
+        `${API}/auth/change-password`,
         {
           current_password: currentPassword,
           new_password: newPassword

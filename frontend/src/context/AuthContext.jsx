@@ -1,10 +1,11 @@
 
 import { createContext, useContext, useState, useEffect } from "react";
 import axios from "axios";
+import API from "../config/api";
 
 const AuthContext = createContext();
 
-const API = "http://127.0.0.1:8000/api";
+
 
 axios.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");

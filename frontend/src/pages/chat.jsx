@@ -9,8 +9,9 @@ import {
   Loader2,
   AlertCircle
 } from "lucide-react";
+import API from "../config/api";
 
-const API = "http://127.0.0.1:8000/api";
+
 
 function Chat() {
   const [question, setQuestion] = useState("");

@@ -1,9 +1,16 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { UploadCloud, FileText, Trash2, RefreshCw } from "lucide-react";
+import {
+  UploadCloud,
+  FileText,
+  Trash2,
+  RefreshCw,
+  Search
+} from "lucide-react";
+import API_BASE from "../config/api";
 
-const API = "http://127.0.0.1:8000/api/documents";
+const API = `${API_BASE}/documents`;
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 function Documents() {
@@ -14,6 +21,13 @@ function Documents() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [uploadedFiles, setUploadedFiles] = useState([]);
+
+  // Semantic Search states
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [hasSearched, setHasSearched] = useState(false);
 
   const fetchDocuments = async () => {
     try {
@@ -32,6 +46,36 @@ function Documents() {
   useEffect(() => {
     fetchDocuments();
   }, []);
+
+  // Semantic Search function
+  const handleSearch = async () => {
+    if (!searchQuery.trim()) {
+      setSearchError("Please enter a search question.");
+      return;
+    }
+
+    try {
+      setSearchLoading(true);
+      setSearchError("");
+      setHasSearched(true);
+      setSearchResults([]);
+
+      const response = await axios.post(`${API_BASE}/search/query`, {
+        question: searchQuery.trim(),
+        top_k: 5
+      });
+
+      setSearchResults(response.data.results || []);
+    } catch (err) {
+      setSearchResults([]);
+      setSearchError(
+        err.response?.data?.detail ||
+        "Semantic search failed. Please try again."
+      );
+    } finally {
+      setSearchLoading(false);
+    }
+  };
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
@@ -99,7 +143,8 @@ function Documents() {
 
     } catch (err) {
       setError(
-        err.response?.data?.detail || "Document upload failed. Please try again."
+        err.response?.data?.detail ||
+        "Document upload failed. Please try again."
       );
     } finally {
       setLoading(false);
@@ -126,9 +171,14 @@ function Documents() {
         prev.filter((doc) => doc.id !== documentId)
       );
 
+      setSearchResults((prev) =>
+        prev.filter((result) => result.document_id !== documentId)
+      );
+
     } catch (err) {
       setError(
-        err.response?.data?.detail || "Document deletion failed. Please try again."
+        err.response?.data?.detail ||
+        "Document deletion failed. Please try again."
       );
     } finally {
       setDeletingId(null);
@@ -143,9 +193,107 @@ function Documents() {
       </h1>
 
       <p className="text-slate-500 mt-2">
-        Upload and manage your academic documents.
+        Upload, search and manage your academic documents.
       </p>
 
+      {/* Semantic Search */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 mt-8 shadow-sm">
+
+        <div className="flex items-center gap-3 mb-4">
+          <Search size={26} className="text-blue-600" />
+          <div>
+            <h2 className="text-xl font-semibold text-slate-800">
+              Semantic Document Search
+            </h2>
+            <p className="text-sm text-slate-500">
+              Find relevant information across your uploaded documents.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !searchLoading) {
+                handleSearch();
+              }
+            }}
+            placeholder="Ask something from your documents..."
+            className="flex-1 border border-slate-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
+          />
+
+          <button
+            onClick={handleSearch}
+            disabled={searchLoading}
+            className="flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition"
+          >
+            <Search size={18} />
+            {searchLoading ? "Searching..." : "Search"}
+          </button>
+        </div>
+
+        {searchError && (
+          <p className="text-red-600 mt-3">
+            {searchError}
+          </p>
+        )}
+
+        {searchLoading && (
+          <p className="text-blue-600 mt-4">
+            Searching your documents...
+          </p>
+        )}
+
+        {hasSearched && !searchLoading && !searchError && (
+          <div className="mt-6">
+            <h3 className="font-semibold text-slate-800 mb-3">
+              Search Results ({searchResults.length})
+            </h3>
+
+            {searchResults.length === 0 ? (
+              <p className="text-slate-500 bg-slate-50 rounded-lg p-4">
+                No relevant results found in your documents.
+              </p>
+            ) : (
+              searchResults.map((result, index) => (
+                <div
+                  key={result.chunk_id}
+                  className="border border-slate-200 rounded-xl p-4 mb-3"
+                >
+                  <div className="flex flex-wrap justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FileText
+                        size={19}
+                        className="text-blue-600 shrink-0"
+                      />
+                      <span className="font-semibold text-slate-800 break-all">
+                        {result.filename}
+                      </span>
+                    </div>
+
+                    <span className="text-sm text-green-700 font-medium">
+                      Similarity: {(result.similarity_score * 100).toFixed(2)}%
+                    </span>
+                  </div>
+
+                  <p className="text-sm text-slate-500 mb-2">
+                    Result {index + 1} | Chunk {result.chunk_index}
+                  </p>
+
+                  <p className="text-slate-700 whitespace-pre-wrap leading-relaxed">
+                    {result.content}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Document Upload */}
       <div className="bg-white border-2 border-dashed border-blue-300 rounded-2xl p-6 sm:p-12 mt-8 text-center shadow-sm">
 
         <UploadCloud size={50} className="mx-auto text-blue-500" />
@@ -195,6 +343,7 @@ function Documents() {
 
       </div>
 
+      {/* Uploaded Documents */}
       <div className="mt-10">
 
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">

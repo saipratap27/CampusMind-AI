@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { FileText, Sparkles, Loader2, RefreshCw } from "lucide-react";
+import API from "../config/api";
 
-const API = "http://127.0.0.1:8000/api";
+
 
 function Summary() {
   const [documentId, setDocumentId] = useState("");

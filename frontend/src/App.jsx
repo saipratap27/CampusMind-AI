@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "./context/AuthContext";
+import API from "./config/api";
 
 import Sidebar from "./components/Sidebar";
 import Documents from "./pages/Documents";
@@ -33,7 +34,7 @@ import Login from "./pages/login";
 import Register from "./pages/Register";
 import ChangePassword from "./pages/ChangePassword";
 
-const API = "http://127.0.0.1:8000/api";
+
 
 
 function ProtectedRoute() {

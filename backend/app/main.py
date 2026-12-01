@@ -9,6 +9,7 @@ from app.api.summary import router as summary_router
 from app.api.notes import router as notes_router
 from app.api.flashcards import router as flashcards_router
 from app.api.study import router as study_router
+from app.api.auth import router as auth_router
 
 app = FastAPI(
     title="CampusMind AI",
@@ -56,6 +57,8 @@ app.include_router(
 )
 
 app.include_router(study_router, prefix="/api/study", tags=["Study Sessions"])
+
+app.include_router(auth_router, prefix="/api/auth", tags=["Authentication"])
 
 
 @app.get("/")

@@ -26,3 +26,13 @@ dist/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Local databases and backups
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+
+# Test and coverage files
+.coverage
+htmlcov/

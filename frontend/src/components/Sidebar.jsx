@@ -7,12 +7,23 @@ import {
   Settings,
   GraduationCap,
   BookOpen,
-  Sparkles
+  Sparkles,
+  LogOut,
+  KeyRound
 } from "lucide-react";
 
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 function Sidebar() {
+  const { logout, user } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
+
   const menuItems = [
     { name: "Dashboard", path: "/", icon: LayoutDashboard },
     { name: "AI Assistant", path: "/chat", icon: MessageSquare },
@@ -20,6 +31,7 @@ function Sidebar() {
     { name: "AI Summary", path: "/summary", icon: BookOpen },
     { name: "AI Notes", path: "/notes", icon: FileText },
     { name: "AI Flashcards", path: "/flashcards", icon: Brain },
+    { name: "Change Password", path: "/change-password", icon: KeyRound },
     { name: "Study Tools", path: "/study-tools", icon: Brain }
   ];
 
@@ -86,6 +98,23 @@ function Sidebar() {
             Your AI-powered learning companion.
           </p>
         </div>
+
+        {/* Logged-in user */}
+        <div className="mt-6 px-4 py-3 rounded-xl bg-slate-900 text-sm">
+          <p className="text-xs text-slate-500">Logged in as</p>
+          <p className="mt-1 break-all text-slate-200">
+            {user?.email || "Loading account..."}
+          </p>
+        </div>
+
+        {/* Logout */}
+        <button
+          onClick={handleLogout}
+          className="mt-4 w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 transition"
+        >
+          <LogOut size={19} />
+          Logout
+        </button>
 
       </div>
 

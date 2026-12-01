@@ -1,7 +1,13 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { Routes, Route, Link } from "react-router-dom";
+import {
+  Routes,
+  Route,
+  Link,
+  Navigate,
+  Outlet
+} from "react-router-dom";
 
 import {
   FileText,
@@ -14,6 +20,8 @@ import {
   Loader2
 } from "lucide-react";
 
+import { useAuth } from "./context/AuthContext";
+
 import Sidebar from "./components/Sidebar";
 import Documents from "./pages/Documents";
 import Chat from "./pages/chat";
@@ -21,10 +29,37 @@ import Summary from "./pages/Summary";
 import Notes from "./pages/Notes";
 import Flashcards from "./pages/Flashcards";
 import StudyTools from "./pages/StudyTools";
+import Login from "./pages/login";
+import Register from "./pages/Register";
+import ChangePassword from "./pages/ChangePassword";
 
 const API = "http://127.0.0.1:8000/api";
 
+
+function ProtectedRoute() {
+  const { token } = useAuth();
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Outlet />;
+}
+
+
+function ProtectedLayout() {
+  return (
+    <div className="flex min-h-screen bg-slate-50">
+      <Sidebar />
+      <Outlet />
+    </div>
+  );
+}
+
+
 function Dashboard() {
+  const { token } = useAuth();
+
   const [documentCount, setDocumentCount] = useState(0);
   const [recentDocuments, setRecentDocuments] = useState([]);
   const [questionCount, setQuestionCount] = useState(0);
@@ -39,6 +74,12 @@ function Dashboard() {
       setLoading(true);
       setError("");
 
+      const config = {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      };
+
       const [
         documentsRes,
         questionCountRes,
@@ -46,11 +87,11 @@ function Dashboard() {
         studyCountRes,
         studyHistoryRes
       ] = await Promise.all([
-        axios.get(`${API}/documents/list`),
-        axios.get(`${API}/chat/count`),
-        axios.get(`${API}/chat/history`),
-        axios.get(`${API}/study/count`),
-        axios.get(`${API}/study/history`)
+        axios.get(`${API}/documents/list`, config),
+        axios.get(`${API}/chat/count`, config),
+        axios.get(`${API}/chat/history`, config),
+        axios.get(`${API}/study/count`, config),
+        axios.get(`${API}/study/history`, config)
       ]);
 
       setDocumentCount(documentsRes.data.length);
@@ -71,7 +112,7 @@ function Dashboard() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [token]);
 
   const stats = [
     {
@@ -97,7 +138,6 @@ function Dashboard() {
   return (
     <main className="flex-1 min-w-0 bg-slate-50 p-4 sm:p-6 lg:p-8">
 
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-800">
@@ -138,7 +178,6 @@ function Dashboard() {
         </div>
       )}
 
-      {/* Statistics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 mt-8">
         {stats.map((item) => {
           const Icon = item.icon;
@@ -168,9 +207,7 @@ function Dashboard() {
         })}
       </div>
 
-      {/* Recent Documents */}
       <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm mt-8">
-
         <div className="flex justify-between items-center mb-5">
           <h2 className="text-lg font-bold text-slate-800">
             Recent Documents
@@ -219,9 +256,7 @@ function Dashboard() {
         )}
       </div>
 
-      {/* Recent Chat History */}
       <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm mt-6">
-
         <h2 className="text-lg font-bold text-slate-800 mb-5">
           Recent Chat History
         </h2>
@@ -258,9 +293,7 @@ function Dashboard() {
         )}
       </div>
 
-      {/* Recent Study Activity */}
       <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm mt-6">
-
         <div className="flex justify-between items-center mb-5">
           <h2 className="text-lg font-bold text-slate-800">
             Recent Study Activity
@@ -303,9 +336,7 @@ function Dashboard() {
         )}
       </div>
 
-      {/* Welcome Section */}
       <div className="bg-gradient-to-r from-blue-700 to-indigo-700 p-6 sm:p-8 rounded-2xl mt-8 text-white shadow-md">
-
         <h2 className="text-xl sm:text-2xl font-bold">
           Learn Smarter with CampusMind AI
         </h2>
@@ -328,21 +359,30 @@ function Dashboard() {
   );
 }
 
+
 function App() {
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <Sidebar />
+    <Routes>
 
-      <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/documents" element={<Documents />} />
-        <Route path="/chat" element={<Chat />} />
-        <Route path="/summary" element={<Summary />} />
-        <Route path="/notes" element={<Notes />} />
-        <Route path="/flashcards" element={<Flashcards />} />
-        <Route path="/study-tools" element={<StudyTools />} />
-      </Routes>
-    </div>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<ProtectedLayout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/documents" element={<Documents />} />
+          <Route path="/chat" element={<Chat />} />
+          <Route path="/summary" element={<Summary />} />
+          <Route path="/notes" element={<Notes />} />
+          <Route path="/flashcards" element={<Flashcards />} />
+          <Route path="/study-tools" element={<StudyTools />} />
+          <Route path="/change-password" element={<ChangePassword />} />
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+
+    </Routes>
   );
 }
 
